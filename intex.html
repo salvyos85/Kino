@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0b1120">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>KINO Αναλυτής 288</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background-color: #0b1120; color: #f8fafc; display: flex; flex-direction: column; align-items: center; min-height: 100vh; padding: 16px; }
+    .container { width: 100%; max-width: 480px; }
+    h1 { font-size: 1.35rem; color: #38bdf8; text-align: center; margin-bottom: 4px; }
+    .subtitle { font-size: 0.8rem; color: #94a3b8; text-align: center; margin-bottom: 12px; }
+    .status-bar { font-size: 0.82rem; color: #34d399; text-align: center; margin-bottom: 12px; min-height: 18px; font-weight: 500; }
+    .status-error { color: #f87171; }
+    .card { background-color: #1e293b; border: 1px solid #334155; border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+    .row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; }
+    .row:last-child { margin-bottom: 0; }
+    label { font-size: 0.88rem; color: #e2e8f0; font-weight: 600; }
+    select { background-color: #0f172a; color: #38bdf8; border: 1px solid #475569; padding: 8px 10px; border-radius: 8px; font-size: 0.9rem; font-weight: bold; outline: none; max-width: 58%; }
+    .btn-group { display: flex; gap: 8px; margin-top: 12px; }
+    button { flex: 1; padding: 13px; border: none; border-radius: 10px; font-size: 0.95rem; font-weight: bold; cursor: pointer; transition: transform 0.1s, opacity 0.2s; }
+    button:active { transform: scale(0.97); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: linear-gradient(135deg, #0284c7, #38bdf8); color: #fff; }
+    .btn-refresh { background-color: #334155; color: #e2e8f0; flex: 0.42; font-size: 0.85rem; }
+    .section-header { font-size: 0.82rem; color: #94a3b8; margin-bottom: 10px; display: flex; justify-content: space-between; }
+    .prediction-box { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; min-height: 48px; padding: 4px 0; }
+    .ball { width: 42px; height: 42px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #fbbf24, #d97706); color: #0f172a; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.05rem; box-shadow: 0 4px 10px rgba(245, 158, 11, 0.4); animation: pop 0.25s ease-out; }
+    @keyframes pop { 0% { transform: scale(0.4); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+    .last-draw-list { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; }
+    .mini-ball { background-color: #0f172a; border: 1px solid #38bdf8; color: #38bdf8; font-size: 0.78rem; font-weight: bold; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+    .grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; }
+    .cell { background-color: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 5px 2px; text-align: center; transition: all 0.2s; }
+    .cell-num { font-size: 0.85rem; font-weight: bold; color: #cbd5e1; display: block; }
+    .cell-freq { font-size: 0.65rem; color: #64748b; display: block; }
+    .cell.highlighted { background: linear-gradient(135deg, #f59e0b, #ea580c); border-color: #fde047; transform: scale(1.06); }
+    .cell.highlighted .cell-num, .cell.highlighted .cell-freq { color: #ffffff; }
+    .disclaimer { font-size: 0.72rem; color: #64748b; text-align: center; margin-top: 10px; line-height: 1.4; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>KINO Αναλυτής 288</h1>
+  <div class="subtitle">Στατιστική Ανάλυση Τελευταίου 24ώρου</div>
+  <div class="status-bar" id="statusBar">Σύνδεση με ΟΠΑΠ...</div>
+
+  <div class="card">
+    <div class="row">
+      <label for="pickCount">Αριθμοί πρόβλεψης:</label>
+      <select id="pickCount">
+        <option value="1">1 αριθμός</option>
+        <option value="2">2 αριθμοί</option>
+        <option value="3">3 αριθμοί</option>
+        <option value="4">4 αριθμοί</option>
+        <option value="5" selected>5 αριθμοί</option>
+        <option value="6">6 αριθμοί</option>
+        <option value="7">7 αριθμοί</option>
+        <option value="8">8 αριθμοί</option>
+        <option value="9">9 αριθμοί</option>
+        <option value="10">10 αριθμοί</option>
+        <option value="11">11 αριθμοί</option>
+        <option value="12">12 αριθμοί</option>
+      </select>
+    </div>
+
+    <div class="row">
+      <label for="strategy">Μέθοδος:</label>
+      <select id="strategy">
+        <option value="balanced">Ισορροπημένη (Συχνότητα + Καθυστέρηση)</option>
+        <option value="hot">Θερμοί (Πιο συχνοί στις 288)</option>
+        <option value="cold">Καθυστερημένοι (Αργοπορημένοι)</option>
+      </select>
+    </div>
+
+    <div class="btn-group">
+      <button class="btn-primary" id="predictBtn" onclick="generatePrediction()" disabled>Πρόβλεψη</button>
+      <button class="btn-refresh" id="refreshBtn" onclick="fetchLast288Draws()">Ανανέωση</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-header">
+      <span>Προτεινόμενοι Αριθμοί:</span>
+      <span id="drawRangeInfo">-</span>
+    </div>
+    <div class="prediction-box" id="predictionBox">
+      <span style="color:#64748b; font-size:0.85rem; align-self:center;">Πάτησε «Πρόβλεψη»</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-header">
+      <span>Τελευταία Κλήρωση (<span id="latestDrawId">-</span>):</span>
+      <span id="latestDrawTime">-</span>
+    </div>
+    <div class="last-draw-list" id="lastDrawList">
+      <span style="color:#64748b; font-size:0.8rem;">Αναμονή δεδομένων...</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-header">
+      <span>Πίνακας Συχνοτήτων (1 - 80)</span>
+      <span>Εμφανίσεις / 288</span>
+    </div>
+    <div class="grid" id="statsGrid"></div>
+  </div>
+
+  <div class="disclaimer">
+    * Οι επιλογές βασίζονται σε στατιστική επεξεργασία των τελευταίων 288 κληρώσεων. Το ΚΙΝΟ είναι παιχνίδι τύχης και κάθε κλήρωση είναι ανεξάρτητη.
+  </div>
+</div>
+
+<script>
+  let drawsData = [];
+  let stats = {};
+
+  const statusBar = document.getElementById('statusBar');
+  const predictBtn = document.getElementById('predictBtn');
+  const refreshBtn = document.getElementById('refreshBtn');
+  const predictionBox = document.getElementById('predictionBox');
+  const statsGrid = document.getElementById('statsGrid');
+  const drawRangeInfo = document.getElementById('drawRangeInfo');
+  const lastDrawList = document.getElementById('lastDrawList');
+  const latestDrawId = document.getElementById('latestDrawId');
+  const latestDrawTime = document.getElementById('latestDrawTime');
+
+  function initGrid() {
+    statsGrid.innerHTML = '';
+    for (let i = 1; i <= 80; i++) {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.id = 'cell-' + i;
+      cell.innerHTML = `<span class="cell-num">${i}</span><span class="cell-freq" id="freq-${i}">-</span>`;
+      statsGrid.appendChild(cell);
+    }
+  }
+
+  function getFormattedDate(dayOffset) {
+    const d = new Date();
+    d.setDate(d.getDate() + dayOffset);
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
+  async function fetchWithFallback(targetUrl) {
+    try {
+      const directRes = await fetch(targetUrl);
+      if (directRes.ok) return await directRes.json();
+    } catch (e) {}
+
+    const proxyUrl = 'https://allorigins.win' + encodeURIComponent(targetUrl);
+    const proxyRes = await fetch(proxyUrl);
+    if (!proxyRes.ok) throw new Error('Αποτυχία σύνδεσης');
+    return await proxyRes.json();
+  }
+
+  async function fetchLast288Draws() {
+    statusBar.className = 'status-bar';
+    statusBar.textContent = 'Λήψη 288 κληρώσεων από ΟΠΑΠ...';
+    predictBtn.disabled = true;
+    refreshBtn.disabled = true;
+
+    try {
+      const today = getFormattedDate(0);
+      const yesterday = getFormattedDate(-1);
+      const opapUrl = `https://opap.gr{yesterday}/${today}?limit=350`;
+
+      const data = await fetchWithFallback(opapUrl);
+
+      if (!data.content || data.content.length === 0) {
+        throw new Error('Δεν επιστράφηκαν κληρώσεις');
+      }
+
+      drawsData = data.content
+        .filter(d => d.winningNumbers && Array.isArray(d.winningNumbers.list))
+        .sort((a, b) => b.drawId - a.drawId)
+        .slice(0, 288);
+
+      if (drawsData.length === 0) throw new Error('Κενή λίστα κληρώσεων');
+
+      calculateStats();
+      renderLatestDraw();
+
+      const newestId = drawsData[0].drawId;
+      const oldestId = drawsData[drawsData.length - 1].drawId;
+      drawRangeInfo.textContent = `#${oldestId} - #${newestId}`;
+      statusBar.textContent = `Έτοιμο! Αναλύθηκαν ${drawsData.length} κληρώσεις.`;
+      predictBtn.disabled = false;
+    } catch (err) {
+      statusBar.className = 'status-bar status-error';
+      statusBar.textContent = 'Σφάλμα σύνδεσης. Ελέγξτε το ίντερνετ και πατήστε Ανανέωση.';
+      console.error(err);
+    } finally {
+      refreshBtn.disabled = false;
+    }
+  }
+
+  function renderLatestDraw() {
+    const latest = drawsData[0];
+    latestDrawId.textContent = `#${latest.drawId}`;
+
+    if (latest.drawTime) {
+      const dateObj = new Date(latest.drawTime);
+      const hours = String(dateObj.getHours()).padStart(2, '0');
+      const mins = String(dateObj.getMinutes()).padStart(2, '0');
+      latestDrawTime.textContent = `${hours}:${mins}`;
+    }
+
+    const sortedNums = [...latest.winningNumbers.list].sort((a, b) => a - b);
+    lastDrawList.innerHTML = '';
+    sortedNums.forEach(num => {
