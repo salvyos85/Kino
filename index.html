@@ -148,16 +148,29 @@
     return `${year}-${month}-${day}`;
   }
 
-  async function fetchWithFallback(targetUrl) {
-    try {
-      const directRes = await fetch(targetUrl);
-      if (directRes.ok) return await directRes.json();
-    } catch (e) {}
+  async function fetchJsonMultiProxy(targetUrl) {
+    const proxies = [
+      (u) => u,
+      (u) => 'https://corsproxy.io?' + encodeURIComponent(u),
+      (u) => 'https://allorigins.win' + encodeURIComponent(u),
+      (u) => 'https://codetabs.com' + encodeURIComponent(u)
+    ];
 
-    const proxyUrl = 'https://allorigins.win' + encodeURIComponent(targetUrl);
-    const proxyRes = await fetch(proxyUrl);
-    if (!proxyRes.ok) throw new Error('Αποτυχία σύνδεσης');
-    return await proxyRes.json();
+    for (let makeUrl of proxies) {
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 7000);
+        const res = await fetch(makeUrl(targetUrl), { signal: controller.signal });
+        clearTimeout(timeoutId);
+        if (res.ok) {
+          const json = await res.json();
+          if (json && (json.content || Array.isArray(json))) return json;
+        }
+      } catch (e) {
+        // Δοκιμή επόμενου proxy
+      }
+    }
+    throw new Error('Όλες οι συνδέσεις απέτυχαν');
   }
 
   async function fetchLast288Draws() {
@@ -169,15 +182,17 @@
     try {
       const today = getFormattedDate(0);
       const yesterday = getFormattedDate(-1);
-      const opapUrl = `https://opap.gr{yesterday}/${today}?limit=350`;
+      const base = 'https://opap.gr';
+      const opapUrl = `${base}${yesterday}/${today}?limit=320`;
 
-      const data = await fetchWithFallback(opapUrl);
+      const data = await fetchJsonMultiProxy(opapUrl);
+      const list = data.content || data;
 
-      if (!data.content || data.content.length === 0) {
+      if (!Array.isArray(list) || list.length === 0) {
         throw new Error('Δεν επιστράφηκαν κληρώσεις');
       }
 
-      drawsData = data.content
+      drawsData = list
         .filter(d => d.winningNumbers && Array.isArray(d.winningNumbers.list))
         .sort((a, b) => b.drawId - a.drawId)
         .slice(0, 288);
@@ -194,7 +209,7 @@
       predictBtn.disabled = false;
     } catch (err) {
       statusBar.className = 'status-bar status-error';
-      statusBar.textContent = 'Σφάλμα σύνδεσης. Ελέγξτε το ίντερνετ και πατήστε Ανανέωση.';
+      statusBar.textContent = 'Αδυναμία σύνδεσης με ΟΠΑΠ. Πατήστε Ανανέωση.';
       console.error(err);
     } finally {
       refreshBtn.disabled = false;
@@ -202,16 +217,3 @@
   }
 
   function renderLatestDraw() {
-    const latest = drawsData[0];
-    latestDrawId.textContent = `#${latest.drawId}`;
-
-    if (latest.drawTime) {
-      const dateObj = new Date(latest.drawTime);
-      const hours = String(dateObj.getHours()).padStart(2, '0');
-      const mins = String(dateObj.getMinutes()).padStart(2, '0');
-      latestDrawTime.textContent = `${hours}:${mins}`;
-    }
-
-    const sortedNums = [...latest.winningNumbers.list].sort((a, b) => a - b);
-    lastDrawList.innerHTML = '';
-    sortedNums.forEach(num => {
