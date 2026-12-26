@@ -197,7 +197,18 @@ document.getElementById("window").addEventListener("change",predict);
 document.getElementById("count").addEventListener("change",predict);
 document.getElementById("method").addEventListener("change",predict);
 
+// Αρχική φόρτωση
 loadData();
+
+// Αυτόματη ανανέωση κάθε 5 λεπτά
+setInterval(() => {
+    loadData();
+}, 5 * 60 * 1000);
+
+// Ανανέωση όταν επιστρέφουμε στην εφαρμογή
+document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) {
+        loadData();
+    }
+});
 </script>
-</body>
-</html>
