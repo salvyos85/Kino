@@ -19,13 +19,16 @@
     .row:last-child { margin-bottom: 0; }
     label { font-size: 0.88rem; color: #e2e8f0; font-weight: 600; }
     select { background-color: #0f172a; color: #38bdf8; border: 1px solid #475569; padding: 8px 10px; border-radius: 8px; font-size: 0.9rem; font-weight: bold; outline: none; max-width: 58%; }
-    .btn-group { display: flex; gap: 8px; margin-top: 12px; }
-    button { flex: 1; padding: 13px; border: none; border-radius: 10px; font-size: 0.95rem; font-weight: bold; cursor: pointer; transition: transform 0.1s, opacity 0.2s; }
+    .btn-group { display: flex; gap: 8px; margin-top: 10px; }
+    button { flex: 1; padding: 12px; border: none; border-radius: 10px; font-size: 0.92rem; font-weight: bold; cursor: pointer; transition: transform 0.1s, opacity 0.2s; }
     button:active { transform: scale(0.97); }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
     .btn-primary { background: linear-gradient(135deg, #0284c7, #38bdf8); color: #fff; }
-    .btn-refresh { background-color: #334155; color: #e2e8f0; flex: 0.42; font-size: 0.85rem; }
+    .btn-open { background-color: #059669; color: #fff; font-size: 0.85rem; }
+    .btn-paste { background-color: #4f46e5; color: #fff; font-size: 0.85rem; }
     .section-header { font-size: 0.82rem; color: #94a3b8; margin-bottom: 10px; display: flex; justify-content: space-between; }
+    .helper-text { font-size: 0.78rem; color: #cbd5e1; margin-bottom: 10px; line-height: 1.4; }
+    textarea { width: 100%; height: 64px; background-color: #0f172a; border: 1px solid #475569; border-radius: 8px; color: #94a3b8; padding: 8px; font-size: 0.75rem; resize: none; margin-top: 8px; outline: none; }
     .prediction-box { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; min-height: 48px; padding: 4px 0; }
     .ball { width: 42px; height: 42px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #fbbf24, #d97706); color: #0f172a; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.05rem; box-shadow: 0 4px 10px rgba(245, 158, 11, 0.4); animation: pop 0.25s ease-out; }
     @keyframes pop { 0% { transform: scale(0.4); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
@@ -44,8 +47,23 @@
 
 <div class="container">
   <h1>KINO Αναλυτής 288</h1>
-  <div class="subtitle">Στατιστική Ανάλυση Τελευταίου 24ώρου</div>
-  <div class="status-bar" id="statusBar">Σύνδεση με ΟΠΑΠ...</div>
+  <div class="subtitle">Άμεση Ενημέρωση από το Κινητό σου</div>
+  <div class="status-bar" id="statusBar">Έτοιμο για φόρτωση δεδομένων</div>
+
+  <div class="card">
+    <div class="section-header">
+      <span>Βήμα 1: Ενημέρωση 288 Κληρώσεων</span>
+    </div>
+    <div class="helper-text">
+      1. Πάτα <b>«Άνοιγμα ΟΠΑΠ»</b> -> Αντίγραψε όλο το κείμενο (Επιλογή όλων -> Αντιγραφή).<br>
+      2. Γύρνα εδώ και πάτα <b>«Επικόλληση & Ανάλυση»</b>.
+    </div>
+    <div class="btn-group">
+      <button class="btn-open" onclick="openOpapPage()">1. Άνοιγμα ΟΠΑΠ</button>
+      <button class="btn-paste" onclick="pasteFromClipboard()">2. Επικόλληση & Ανάλυση</button>
+    </div>
+    <textarea id="rawInput" placeholder="Ή κάνε χειροκίνητη επικόλληση (Paste) το κείμενο εδώ μέσα..." oninput="processRawText(this.value)"></textarea>
+  </div>
 
   <div class="card">
     <div class="row">
@@ -76,8 +94,7 @@
     </div>
 
     <div class="btn-group">
-      <button class="btn-primary" id="predictBtn" onclick="generatePrediction()" disabled>Πρόβλεψη</button>
-      <button class="btn-refresh" id="refreshBtn" onclick="fetchLast288Draws()">Ανανέωση</button>
+      <button class="btn-primary" id="predictBtn" onclick="generatePrediction()" disabled>Υπολογισμός Πρόβλεψης</button>
     </div>
   </div>
 
@@ -87,7 +104,7 @@
       <span id="drawRangeInfo">-</span>
     </div>
     <div class="prediction-box" id="predictionBox">
-      <span style="color:#64748b; font-size:0.85rem; align-self:center;">Πάτησε «Πρόβλεψη»</span>
+      <span style="color:#64748b; font-size:0.85rem; align-self:center;">Περιμένω δεδομένα κληρώσεων</span>
     </div>
   </div>
 
@@ -97,7 +114,7 @@
       <span id="latestDrawTime">-</span>
     </div>
     <div class="last-draw-list" id="lastDrawList">
-      <span style="color:#64748b; font-size:0.8rem;">Αναμονή δεδομένων...</span>
+      <span style="color:#64748b; font-size:0.8rem;">-</span>
     </div>
   </div>
 
@@ -120,13 +137,13 @@
 
   const statusBar = document.getElementById('statusBar');
   const predictBtn = document.getElementById('predictBtn');
-  const refreshBtn = document.getElementById('refreshBtn');
   const predictionBox = document.getElementById('predictionBox');
   const statsGrid = document.getElementById('statsGrid');
   const drawRangeInfo = document.getElementById('drawRangeInfo');
   const lastDrawList = document.getElementById('lastDrawList');
   const latestDrawId = document.getElementById('latestDrawId');
   const latestDrawTime = document.getElementById('latestDrawTime');
+  const rawInput = document.getElementById('rawInput');
 
   function initGrid() {
     statsGrid.innerHTML = '';
@@ -148,72 +165,45 @@
     return `${year}-${month}-${day}`;
   }
 
-  async function fetchJsonMultiProxy(targetUrl) {
-    const proxies = [
-      (u) => u,
-      (u) => 'https://corsproxy.io?' + encodeURIComponent(u),
-      (u) => 'https://allorigins.win' + encodeURIComponent(u),
-      (u) => 'https://codetabs.com' + encodeURIComponent(u)
-    ];
-
-    for (let makeUrl of proxies) {
-      try {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 7000);
-        const res = await fetch(makeUrl(targetUrl), { signal: controller.signal });
-        clearTimeout(timeoutId);
-        if (res.ok) {
-          const json = await res.json();
-          if (json && (json.content || Array.isArray(json))) return json;
-        }
-      } catch (e) {
-        // Δοκιμή επόμενου proxy
-      }
-    }
-    throw new Error('Όλες οι συνδέσεις απέτυχαν');
+  function openOpapPage() {
+    const today = getFormattedDate(0);
+    const yesterday = getFormattedDate(-1);
+    const domain = 'https://opap.gr';
+    const endpoint = `/draws/v3.0/1100/draw-date/${yesterday}/${today}?limit=320`;
+    window.open(domain + endpoint, '_blank');
   }
 
-  async function fetchLast288Draws() {
-    statusBar.className = 'status-bar';
-    statusBar.textContent = 'Λήψη 288 κληρώσεων από ΟΠΑΠ...';
-    predictBtn.disabled = true;
-    refreshBtn.disabled = true;
+  async function pasteFromClipboard() {
+    try {
+      const text = await navigator.clipboard.readText();
+      if (text) {
+        rawInput.value = text;
+        processRawText(text);
+      } else {
+        statusBar.className = 'status-bar status-error';
+        statusBar.textContent = 'Το πρόχειρο είναι άδειο. Κάνε επικόλληση στο πλαίσιο.';
+      }
+    } catch (e) {
+      statusBar.className = 'status-bar status-error';
+      statusBar.textContent = 'Πάτα παρατεταμένα μέσα στο πλαίσιο κειμένου και επίλεξε Επικόλληση.';
+      rawInput.focus();
+    }
+  }
+
+  function processRawText(text) {
+    if (!text || text.trim().length < 20) return;
 
     try {
-      const today = getFormattedDate(0);
-      const yesterday = getFormattedDate(-1);
-      const base = 'https://opap.gr';
-      const opapUrl = `${base}${yesterday}/${today}?limit=320`;
+      const parsed = JSON.parse(text.trim());
+      const list = parsed.content || parsed;
 
-      const data = await fetchJsonMultiProxy(opapUrl);
-      const list = data.content || data;
+      if (!Array.isArray(list)) throw new Error('Μη έγκυρη μορφή');
 
-      if (!Array.isArray(list) || list.length === 0) {
-        throw new Error('Δεν επιστράφηκαν κληρώσεις');
-      }
-
-      drawsData = list
+      const validDraws = list
         .filter(d => d.winningNumbers && Array.isArray(d.winningNumbers.list))
         .sort((a, b) => b.drawId - a.drawId)
         .slice(0, 288);
 
-      if (drawsData.length === 0) throw new Error('Κενή λίστα κληρώσεων');
+      if (validDraws.length === 0) throw new Error('Δεν βρέθηκαν κληρώσεις');
 
-      calculateStats();
-      renderLatestDraw();
-
-      const newestId = drawsData[0].drawId;
-      const oldestId = drawsData[drawsData.length - 1].drawId;
-      drawRangeInfo.textContent = `#${oldestId} - #${newestId}`;
-      statusBar.textContent = `Έτοιμο! Αναλύθηκαν ${drawsData.length} κληρώσεις.`;
-      predictBtn.disabled = false;
-    } catch (err) {
-      statusBar.className = 'status-bar status-error';
-      statusBar.textContent = 'Αδυναμία σύνδεσης με ΟΠΑΠ. Πατήστε Ανανέωση.';
-      console.error(err);
-    } finally {
-      refreshBtn.disabled = false;
-    }
-  }
-
-  function renderLatestDraw() {
+      drawsData = validDraws;
