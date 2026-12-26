@@ -1,298 +1,179 @@
-
 <!DOCTYPE html>
 <html lang="el">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KINO ANALYZER</title>
-
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0b1120">
+<title>KINO20 Αναλυτής 100 Κληρώσεων</title>
 <style>
-*{box-sizing:border-box}
-body{
- margin:0;background:#101c32;color:white;
- font-family:Arial,sans-serif;padding:16px
-}
-header{text-align:center;margin:10px 0 22px}
-h1{font-size:27px;margin:0;color:#8fc5ff}
-header p{color:#aabbd0;font-size:13px}
-nav{display:flex;gap:7px;margin-bottom:16px}
-nav button{
- flex:1;padding:12px 4px;border:0;border-radius:9px;
- background:#253954;color:white;font-weight:bold
-}
-nav button.active{background:#2468b5}
-.panel{
- background:#192a43;border-radius:15px;
- padding:16px;margin-bottom:14px
-}
-h2{font-size:17px;margin:0 0 14px}
-button{cursor:pointer}
-.action{
- width:100%;padding:14px;border:0;border-radius:10px;
- background:#2468b5;color:white;font-weight:bold;
- font-size:15px;margin-top:12px
-}
-select{
- background:#101c32;color:white;padding:10px;
- border:1px solid #456080;border-radius:8px;
- font-size:16px
-}
-.row{
- display:flex;justify-content:space-between;
- align-items:center;gap:10px
-}
-.numbers{
- display:flex;flex-wrap:wrap;gap:9px;margin-top:15px
-}
-.ball{
- width:43px;height:43px;border-radius:50%;
- background:#2468b5;display:flex;
- align-items:center;justify-content:center;
- font-weight:bold;font-size:17px
-}
-.small{color:#aabbd0;font-size:12px}
-.stat{
- display:grid;grid-template-columns:35px 1fr 35px;
- gap:8px;align-items:center;margin:9px 0
-}
-.bar{height:8px;background:#344963;border-radius:8px;overflow:hidden}
-.fill{height:100%;background:#56a6ff}
-.item{
- padding:12px 4px;border-bottom:1px solid #344963;
- font-size:13px
-}
-.hidden{display:none}
-#status{color:#9bcaff;font-size:13px;margin:10px 0}
-footer{color:#8294ab;font-size:11px;text-align:center;margin-top:20px}
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,sans-serif}
+body{background:#0b1120;color:#f8fafc;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:16px}
+.container{width:100%;max-width:480px}
+h1{font-size:1.35rem;color:#38bdf8;text-align:center;margin-bottom:4px}
+.subtitle{font-size:.8rem;color:#94a3b8;text-align:center;margin-bottom:12px}
+.status-bar{font-size:.82rem;color:#34d399;text-align:center;margin-bottom:12px;min-height:18px;font-weight:500}
+.status-error{color:#f87171}
+.card{background:#1e293b;border:1px solid #334155;border-radius:14px;padding:14px;margin-bottom:14px}
+.row{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px}
+.row:last-child{margin-bottom:0}
+label{font-size:.88rem;color:#e2e8f0;font-weight:600}
+select{background:#0f172a;color:#38bdf8;border:1px solid #475569;padding:8px 10px;border-radius:8px;font-size:.9rem;font-weight:700;outline:none;max-width:58%}
+.btn-group{display:flex;gap:8px;margin-top:10px}
+button{flex:1;padding:12px;border:none;border-radius:10px;font-size:.9rem;font-weight:700;cursor:pointer}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.btn-primary{background:linear-gradient(135deg,#0284c7,#38bdf8);color:#fff}
+.btn-open{background:#059669;color:#fff}
+.btn-paste{background:#4f46e5;color:#fff}
+.section-header{font-size:.82rem;color:#94a3b8;margin-bottom:10px;display:flex;justify-content:space-between}
+.helper-text{font-size:.78rem;color:#cbd5e1;margin-bottom:10px;line-height:1.4}
+textarea{width:100%;height:64px;background:#0f172a;border:1px solid #475569;border-radius:8px;color:#94a3b8;padding:8px;font-size:.75rem;resize:none;margin-top:8px;outline:none}
+.prediction-box{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;min-height:48px;padding:4px 0}
+.ball{width:42px;height:42px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fbbf24,#d97706);color:#0f172a;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.05rem}
+.last-draw-list{display:flex;flex-wrap:wrap;gap:5px;justify-content:center}
+.mini-ball{background:#0f172a;border:1px solid #38bdf8;color:#38bdf8;font-size:.78rem;font-weight:700;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.grid{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
+.cell{background:#0f172a;border:1px solid #334155;border-radius:6px;padding:5px 2px;text-align:center}
+.cell-num{font-size:.85rem;font-weight:700;color:#cbd5e1;display:block}
+.cell-freq{font-size:.65rem;color:#64748b;display:block}
+.cell.highlighted{background:linear-gradient(135deg,#f59e0b,#ea580c);border-color:#fde047;transform:scale(1.06)}
+.cell.highlighted .cell-num,.cell.highlighted .cell-freq{color:#fff}
+.disclaimer{font-size:.72rem;color:#64748b;text-align:center;margin-top:10px;line-height:1.4}
 </style>
 </head>
-
 <body>
-
-<header>
-<h1>KINO ANALYZER</h1>
-<p>Στατιστική ανάλυση κληρώσεων ΟΠΑΠ</p>
-</header>
-
-<nav>
-<button class="active" onclick="showTab('prediction',this)">ΠΡΟΒΛΕΨΗ</button>
-<button onclick="showTab('stats',this)">ΣΤΑΤΙΣΤΙΚΑ</button>
-<button onclick="showTab('history',this)">ΚΛΗΡΩΣΕΙΣ</button>
-</nav>
-
-<section id="prediction">
-<div class="panel">
-<h2>Ρυθμίσεις πρότασης</h2>
-<div class="row">
-<label for="count">Αριθμός επιλογών</label>
-<select id="count">
-<option>1</option><option>2</option><option>3</option>
-<option>4</option><option>5</option><option>6</option>
-<option>7</option><option selected>8</option>
-<option>9</option><option>10</option>
-<option>11</option><option>12</option>
-</select>
+<div class="container">
+  <h1>KINO20 Αναλυτής 100</h1>
+  <div class="subtitle">Ανάλυση 100 Τελευταίων Κληρώσεων (kino20.gr)</div>
+  <div class="status-bar" id="statusBar">Έτοιμο για φόρτωση δεδομένων</div>
+  <div class="card">
+    <div class="section-header"><span>Βήμα 1: Λήψη από kino20.gr (100 Κληρώσεις)</span></div>
+    <div class="helper-text">
+      1. Πάτα <b>«1. Άνοιγμα kino20»</b> -> Πάτα παρατεταμένα σε μια λέξη -> <b>Επιλογή όλων</b> -> <b>Αντιγραφή</b>.<br>
+      2. Γύρνα πίσω και πάτα <b>«2. Επικόλληση & Ανάλυση»</b>.
+    </div>
+    <div class="btn-group">
+      <button type="button" class="btn-open" onclick="openKino20()">1. Άνοιγμα kino20</button>
+      <button type="button" class="btn-paste" onclick="pasteText()">2. Επικόλληση & Ανάλυση</button>
+    </div>
+    <textarea id="rawInput" placeholder="Ή κάνε επικόλληση (Paste) ολόκληρη τη σελίδα εδώ μέσα..." oninput="parseKino20(this.value)"></textarea>
+  </div>
+  <div class="card">
+    <div class="row">
+      <label for="pickCount">Αριθμοί πρόβλεψης:</label>
+      <select id="pickCount">
+        <option value="1">1 αριθμός</option><option value="2">2 αριθμοί</option><option value="3">3 αριθμοί</option>
+        <option value="4">4 αριθμοί</option><option value="5" selected>5 αριθμοί</option><option value="6">6 αριθμοί</option>
+        <option value="7">7 αριθμοί</option><option value="8">8 αριθμοί</option><option value="9">9 αριθμοί</option>
+        <option value="10">10 αριθμοί</option><option value="11">11 αριθμοί</option><option value="12">12 αριθμοί</option>
+      </select>
+    </div>
+    <div class="row">
+      <label for="strategy">Μέθοδος:</label>
+      <select id="strategy">
+        <option value="balanced">Ισορροπημένη (Συχνότητα + Καθυστέρηση)</option>
+        <option value="hot">Θερμοί (Πιο συχνοί στις 100)</option>
+        <option value="cold">Καθυστερημένοι (Αργοπορημένοι)</option>
+      </select>
+    </div>
+    <div class="btn-group">
+      <button type="button" class="btn-primary" id="predictBtn" onclick="predict()" disabled>Υπολογισμός Πρόβλεψης</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="section-header"><span>Προτεινόμενοι Αριθμοί:</span><span id="rangeInfo">-</span></div>
+    <div class="prediction-box" id="predBox"><span style="color:#64748b;font-size:.85rem;align-self:center">Περιμένω δεδομένα</span></div>
+  </div>
+  <div class="card">
+    <div class="section-header"><span>Τελευταία Κλήρωση (<span id="lastId">-</span>):</span><span id="lastTime">-</span></div>
+    <div class="last-draw-list" id="lastList"><span style="color:#64748b;font-size:.8rem">-</span></div>
+  </div>
+  <div class="card">
+    <div class="section-header"><span>Πίνακας Συχνοτήτων (1 - 80)</span><span>Εμφανίσεις / 100</span></div>
+    <div class="grid" id="grid"></div>
+  </div>
+  <div class="disclaimer">* Στατιστική επεξεργασία των τελευταίων 100 κληρώσεων. Το ΚΙΝΟ είναι παιχνίδι τύχης.</div>
 </div>
-<button class="action" onclick="predict()">ΔΗΜΙΟΥΡΓΙΑ ΠΡΟΤΑΣΗΣ</button>
-<div id="predictionResult"></div>
-</div>
-
-<div class="panel">
-<div class="row">
-<h2>Δεδομένα</h2>
-<button onclick="loadData()" style="background:none;color:#8fc5ff;border:0">↻ Ανανέωση</button>
-</div>
-<div id="status">Αναμονή δεδομένων...</div>
-</div>
-</section>
-
-<section id="stats" class="hidden">
-<div class="panel">
-<h2>Συχνότητα αριθμών</h2>
-<div id="statistics">Δεν υπάρχουν δεδομένα.</div>
-</div>
-<div class="panel">
-<h2>Μεγαλύτερη καθυστέρηση</h2>
-<div id="delays"></div>
-</div>
-</section>
-
-<section id="history" class="hidden">
-<div class="panel">
-<h2>Τελευταίες κληρώσεις</h2>
-<div id="historyList">Δεν υπάρχουν δεδομένα.</div>
-</div>
-</section>
-
-<footer>
-Οι κληρώσεις είναι ανεξάρτητες και τυχαίες.
-Τα στατιστικά δεν εγγυώνται επιτυχία.
-</footer>
-
 <script>
-let draws=[];
-
-function showTab(id,button){
- document.querySelectorAll("section").forEach(s=>s.classList.add("hidden"));
- document.getElementById(id).classList.remove("hidden");
- document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
- button.classList.add("active");
+let draws = [], stats = {};
+const grid = document.getElementById('grid');
+for (let i = 1; i <= 80; i++) grid.innerHTML += `<div class="cell" id="c-${i}"><span class="cell-num">${i}</span><span class="cell-freq" id="f-${i}">-</span></div>`;
+function openKino20() {
+  const u = String.fromCharCode(104,116,116,112,115,58,47,47,107,105,110,111,50,48,46,103,114,47,49,48,48,45,107,108,105,114,111,115,101,105,115);
+  window.location.href = u;
 }
-
-async function getJSON(url){
- const response=await fetch(url);
- if(!response.ok) throw new Error("HTTP "+response.status);
- return await response.json();
-}
-
-async function loadData(){
- const status=document.getElementById("status");
- status.textContent="Λήψη δεδομένων από ΟΠΑΠ...";
- draws=[];
- renderAll();
-
- try{
-  const latest=await getJSON(
-   "https://api.opap.gr/draws/v3.0/1100/last-result-and-active?status=results"
-  );
-
-  const last=latest.last || latest;
-  const lastId=Number(last.drawId || last.id || latest.drawId);
-
-  if(!lastId) throw new Error("Δεν βρέθηκε η τελευταία κλήρωση.");
-
-  const batchSize=20;
-
-  for(let start=lastId;start>Math.max(0,lastId-450);start-=batchSize){
-   const ids=[];
-   for(let id=start;id>Math.max(0,start-batchSize);id--) ids.push(id);
-
-   const results=await Promise.all(ids.map(async id=>{
-    try{
-     const d=await getJSON(
-      "https://api.opap.gr/draws/v3.0/1100/"+id
-     );
-     const nums=d.winningNumbers?.list || [];
-     if(nums.length!==20) return null;
-     return {
-      id:d.drawId || id,
-      date:d.drawTime || "",
-      numbers:nums.map(Number)
-     };
-    }catch(e){return null}
-   }));
-
-   draws.push(...results.filter(Boolean));
-   draws.sort((a,b)=>b.id-a.id);
-   draws=draws.slice(0,300);
-
-   status.textContent="Λήφθηκαν "+draws.length+" από 300 κληρώσεις...";
-   if(draws.length>=300) break;
+async function pasteText() {
+  try {
+    const t = await navigator.clipboard.readText();
+    if (t) { document.getElementById('rawInput').value = t; parseKino20(t); }
+    else setStatus('Το πρόχειρο είναι άδειο.', true);
+  } catch (e) {
+    setStatus('Πάτα παρατεταμένα στο πλαίσιο κειμένου και επίλεξε Επικόλληση.', true);
+    document.getElementById('rawInput').focus();
   }
-
-  if(!draws.length) throw new Error("Δεν επιστράφηκαν κληρώσεις.");
-
-  status.textContent="Επιτυχία: "+draws.length+" κληρώσεις φορτώθηκαν.";
+}
+function setStatus(msg, err) {
+  const sb = document.getElementById('statusBar');
+  sb.className = err ? 'status-bar status-error' : 'status-bar';
+  sb.textContent = msg;
+}
+function parseKino20(text) {
+  if (!text || text.trim().length < 40) return;
+  const regex = /\b(1\d{6})\s*(?:KINO\s*)?(\d{2}:\d{2})([\s\S]*?)(?=\b1\d{6}\s*(?:KINO\s*)?\d{2}:\d{2}|$)/g;
+  let match, parsedDraws = [], seenIds = new Set();
+  while ((match = regex.exec(text)) !== null) {
+    const id = parseInt(match[1], 10);
+    if (seenIds.has(id)) continue;
+    const time = match[2];
+    const body = match[3];
+    const tokens = body.match(/\b\d{1,2}\b/g) || [];
+    const nums = [];
+    for (let tok of tokens) {
+      const n = parseInt(tok, 10);
+      if (n >= 1 && n <= 80 && !nums.includes(n)) {
+        nums.push(n);
+        if (nums.length === 20) break;
+      }
+    }
+    if (nums.length === 20) {
+      seenIds.add(id);
+      parsedDraws.push({ drawId: id, time, list: nums });
+    }
+  }
+  if (parsedDraws.length === 0) {
+    setStatus('Δεν βρέθηκαν κληρώσεις. Βεβαιώσου ότι αντέγραψες τη σελίδα 100 Κληρώσεις.', true);
+    return;
+  }
+  draws = parsedDraws.sort((a, b) => b.drawId - a.drawId).slice(0, 100);
+  localStorage.setItem('kino20_100', JSON.stringify(draws));
+  document.getElementById('rawInput').value = '';
   renderAll();
-
- }catch(e){
-  status.textContent="Σφάλμα: "+e.message+
-   " — Ίσως το API να μην επιτρέπει σύνδεση από τον browser.";
- }
 }
-
-function frequency(){
- const f=Array(81).fill(0);
- draws.forEach(d=>d.numbers.forEach(n=>f[n]++));
- return f;
+function renderAll() {
+  for (let i = 1; i <= 80; i++) stats[i] = { num: i, count: 0, delay: draws.length };
+  draws.forEach((d, idx) => d.list.forEach(n => {
+    if (stats[n]) { stats[n].count++; if (stats[n].delay === draws.length) stats[n].delay = idx; }
+  }));
+  for (let i = 1; i <= 80; i++) document.getElementById('f-' + i).textContent = stats[i].count;
+  const first = draws.at(0), last = draws.at(-1);
+  document.getElementById('rangeInfo').textContent = '#' + last.drawId + ' - #' + first.drawId;
+  document.getElementById('lastId').textContent = '#' + first.drawId;
+  document.getElementById('lastTime').textContent = first.time || '-';
+  const nums = [...first.list].sort((a, b) => a - b);
+  document.getElementById('lastList').innerHTML = nums.map(n => `<div class="mini-ball">${n}</div>`).join('');
+  document.getElementById('predictBtn').disabled = false;
+  setStatus('Επιτυχία! Αναλύθηκαν ' + draws.length + ' κληρώσεις.', false);
 }
-
-function delays(){
- const d=Array(81).fill(draws.length);
- for(let n=1;n<=80;n++){
-  const i=draws.findIndex(x=>x.numbers.includes(n));
-  if(i>=0)d[n]=i;
- }
- return d;
-}
-
-function predict(){
- if(draws.length<20){
-  alert("Χρειάζονται δεδομένα κληρώσεων.");
-  return;
- }
-
- const f=frequency();
- const recent=draws.slice(0,50);
- const delay=delays();
- const result=[];
-
- for(let n=1;n<=80;n++){
-  const recentFreq=recent.filter(d=>d.numbers.includes(n)).length/
-   Math.max(1,recent.length);
-
-  const totalFreq=f[n]/draws.length;
-  const late=delay[n]/draws.length;
-
-  const score=.55*totalFreq+.30*recentFreq+.15*late;
-  result.push({n,score});
- }
-
- result.sort((a,b)=>b.score-a.score);
-
- const count=Number(document.getElementById("count").value);
- const selected=result.slice(0,count).map(x=>x.n).sort((a,b)=>a-b);
-
- document.getElementById("predictionResult").innerHTML=
-  "<h2 style='margin-top:20px'>Η στατιστική πρόταση</h2>"+
-  '<div class="numbers">'+
-  selected.map(n=>'<div class="ball">'+n+'</div>').join("")+
-  "</div>";
-}
-
-function renderStats(){
- const f=frequency();
- const d=delays();
-
- const sorted=Array.from({length:80},(_,i)=>i+1)
-  .sort((a,b)=>f[b]-f[a]);
-
- document.getElementById("statistics").innerHTML=
- sorted.map(n=>`
- <div class="stat">
-  <b>${n}</b>
-  <div class="bar"><div class="fill" style="width:${100*f[n]/Math.max(1,draws.length)}%"></div></div>
-  <span>${f[n]}</span>
- </div>`).join("");
-
- const delayed=Array.from({length:80},(_,i)=>i+1)
-  .sort((a,b)=>d[b]-d[a]).slice(0,15);
-
- document.getElementById("delays").innerHTML=
- delayed.map(n=>`
- <div class="item">
- Αριθμός <b>${n}</b> — ${d[n]} κληρώσεις χωρίς εμφάνιση
- </div>`).join("");
-}
-
-function renderHistory(){
- document.getElementById("historyList").innerHTML=
- draws.map(d=>`
- <div class="item">
- <b>Κλήρωση ${d.id}</b>
- <div class="small">${d.date}</div>
- <div style="margin-top:7px">${d.numbers.slice().sort((a,b)=>a-b).join(" · ")}</div>
- </div>`).join("");
-}
-
-function renderAll(){
- if(!draws.length)return;
- renderStats();
- renderHistory();
-}
-
-loadData();
-</script>
-
-</body>
-</html>
+function predict() {
+  if (!draws.length) return;
+  const cnt = parseInt(document.getElementById('pickCount').value, 10);
+  const str = document.getElementById('strategy').value;
+  document.querySelectorAll('.cell').forEach(c => c.classList.remove('highlighted'));
+  const exp = (draws.length * 20) / 80;
+  const items = Object.values(stats).map(it => {
+    const j = Math.random() * 0.15;
+    let w = str === 'hot' ? it.count * (1 + j) : str === 'cold' ? (it.delay + 1) * (1 + j) : ((it.count / exp) + ((it.delay + 1) / 4)) * (1 + j);
+    return { num: it.num, w };
+  }).sort((a, b) => b.w - a.w);
+  const sel = items.slice(0, cnt).map(x => x.num).sort((a, b) => a - b);
+  document.getElementById('predBox').innerHTML = sel.map(n => {
