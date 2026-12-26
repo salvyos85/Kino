@@ -3,338 +3,201 @@
 <html lang="el">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#101827">
-<title>KINO ANALYZER</title>
-
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KINO Analyzer</title>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;background:#101827;color:#f1f5f9;
- font-family:Arial,sans-serif;padding:15px;
-}
-.container{max-width:650px;margin:auto}
-h1{text-align:center;color:#38bdf8;margin:12px 0}
-.subtitle{text-align:center;color:#94a3b8;font-size:13px}
-.card{
- background:#1e293b;border-radius:14px;padding:17px;
- margin:14px 0;border:1px solid #334155;
-}
-h3{margin:0 0 15px;color:#38bdf8}
-label{display:block;margin:12px 0 6px;color:#cbd5e1}
-select,button{
- width:100%;padding:13px;border-radius:9px;
- border:0;font-size:16px;margin-bottom:8px;
-}
+body{margin:0;background:#101827;color:#f1f5f9;font-family:Arial,sans-serif;padding:15px}
+.container{max-width:850px;margin:auto}
+h1{text-align:center;color:#38bdf8}
+.card{background:#1e293b;padding:16px;border-radius:12px;margin:14px 0}
+label{display:block;margin:12px 0 5px}
+select,input,button{width:100%;padding:12px;border-radius:8px;border:0;font-size:16px}
 select{background:#334155;color:white}
-button{
- background:#0284c7;color:white;font-weight:bold;
- cursor:pointer;
-}
-button:active{opacity:.7}
-.secondary{background:#475569}
-.hot{background:#b45309}
-.cold{background:#0369a1}
-#status{font-size:13px;color:#fbbf24;text-align:center}
-.numbers{
- display:flex;flex-wrap:wrap;gap:8px;
- justify-content:center;margin:15px 0;
-}
-.ball{
- width:43px;height:43px;border-radius:50%;
- display:flex;align-items:center;justify-content:center;
- background:#0284c7;color:white;font-weight:bold;
-}
-.ball.hot{background:#b45309}
-.ball.cold{background:#0369a1}
+button{background:#0284c7;color:white;font-weight:bold;margin-top:12px}
+button:active{background:#0369a1}
+.status{color:#fbbf24;font-size:14px}
+.numbers{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.ball{width:42px;height:42px;border-radius:50%;background:#0284c7;display:flex;align-items:center;justify-content:center;font-weight:bold}
+.ball.hot{background:#16a34a}
+.ball.cold{background:#b45309}
 table{width:100%;border-collapse:collapse;font-size:13px}
-td,th{padding:9px 5px;text-align:center;border-bottom:1px solid #334155}
+td,th{padding:8px;text-align:center;border-bottom:1px solid #475569}
 th{color:#38bdf8}
-.good{color:#4ade80}
-.small{font-size:12px;color:#94a3b8}
-.grid{
- display:grid;grid-template-columns:1fr 1fr;gap:10px
-}
-.stat{
- background:#334155;padding:12px;border-radius:9px;
- text-align:center;
-}
-.stat strong{display:block;font-size:23px;color:#38bdf8}
+.tablewrap{overflow-x:auto}
+.small{font-size:13px;color:#cbd5e1}
+.error{color:#f87171}
 </style>
 </head>
-
 <body>
 <div class="container">
-
 <h1>🎯 KINO ANALYZER</h1>
-<div class="subtitle">Στατιστική ανάλυση κληρώσεων 1–80</div>
+
+<div class="card">
+<h3>📡 Σύνδεση δεδομένων</h3>
+<div id="status" class="status">Φόρτωση κληρώσεων...</div>
+<button onclick="loadData()">Ανανέωση δεδομένων</button>
+<p class="small">Πηγή: Kinolyno μέσω GitHub Actions.</p>
+</div>
 
 <div class="card">
 <h3>⚙️ Ρυθμίσεις πρόβλεψης</h3>
 
-<label>Αριθμοί που θέλω να προβλέψω</label>
-<select id="pick">
+<label>Πλήθος αριθμών πρόβλεψης</label>
+<select id="count">
 <option>1</option><option>2</option><option>3</option>
 <option>4</option><option>5</option><option>6</option>
 <option>7</option><option>8</option><option>9</option>
-<option>10</option><option>11</option><option>12</option>
+<option>10</option><option>11</option><option selected>12</option>
 </select>
 
-<label>Κληρώσεις για ανάλυση</label>
-<select id="drawCount">
-<option>5</option>
-<option>10</option>
-<option>20</option>
-<option>30</option>
-<option>40</option>
-<option>50</option>
-<option>100</option>
-<option selected>200</option>
+<label>Κληρώσεις προς ανάλυση</label>
+<select id="window">
+<option>5</option><option>10</option><option>20</option>
+<option>30</option><option>40</option><option>50</option>
+<option>100</option><option selected>200</option>
 </select>
 
-<label>Τρόπος πρόβλεψης</label>
-<select id="mode">
-<option value="hot">🔥 Πιο συχνοί αριθμοί</option>
-<option value="cold">❄️ Πιο καθυστερημένοι αριθμοί</option>
+<label>Τρόπος επιλογής</label>
+<select id="method">
+<option value="hot">Πιο συχνοί αριθμοί</option>
+<option value="cold">Πιο καθυστερημένοι αριθμοί</option>
 </select>
 
-<button onclick="analyze()">🔍 ΚΑΝΕ ΠΡΟΒΛΕΨΗ</button>
-<button class="secondary" onclick="loadData()">🔄 ΑΝΑΝΕΩΣΗ LIVE ΔΕΔΟΜΕΝΩΝ</button>
-
-<div id="status">Αναμονή δεδομένων...</div>
+<button onclick="predict()">ΥΠΟΛΟΓΙΣΜΟΣ ΠΡΟΒΛΕΨΗΣ</button>
 </div>
 
 <div class="card">
-<h3>🎯 Η πρότασή σου</h3>
-<div id="prediction" class="numbers">
-Δεν υπάρχουν δεδομένα
-</div>
-<div id="explanation" class="small"></div>
+<h3>🔮 Προτεινόμενοι αριθμοί</h3>
+<div id="prediction" class="numbers">Πάτησε υπολογισμό.</div>
 </div>
 
 <div class="card">
-<h3>📊 Στατιστικά ανάλυσης</h3>
-<div class="grid">
-<div class="stat">
-<strong id="totalDraws">0</strong>
-Κληρώσεις
-</div>
-<div class="stat">
-<strong id="totalNumbers">0</strong>
-Αριθμοί
-</div>
-<div class="stat">
-<strong id="maxFreq">-</strong>
-Μέγιστη συχνότητα
-</div>
-<div class="stat">
-<strong id="maxDelay">-</strong>
-Μεγαλύτερη καθυστέρηση
-</div>
-</div>
+<h3>📊 Στατιστικά αριθμών</h3>
+<div id="stats"></div>
 </div>
 
 <div class="card">
-<h3>🔥 Οι 10 πιο συχνοί</h3>
-<div id="topHot" class="numbers"></div>
-</div>
-
-<div class="card">
-<h3>❄️ Οι 10 πιο καθυστερημένοι</h3>
-<div id="topCold" class="numbers"></div>
-</div>
-
-<div class="card">
-<h3>📋 Αναλυτικός πίνακας 1–80</h3>
-<div style="overflow-x:auto">
+<h3>🗂️ Τελευταίες κληρώσεις</h3>
+<div id="drawInfo" class="small">Δεν έχουν φορτωθεί δεδομένα.</div>
+<div class="tablewrap">
 <table>
-<thead>
-<tr>
-<th>Αριθμός</th>
-<th>Εμφανίσεις</th>
-<th>Ποσοστό</th>
-<th>Καθυστέρηση</th>
-</tr>
-</thead>
-<tbody id="statsTable"></tbody>
+<thead><tr><th>Κλήρωση</th><th>Ημερομηνία</th><th>Ώρα</th><th>Αριθμοί</th></tr></thead>
+<tbody id="drawTable"></tbody>
 </table>
 </div>
 </div>
 
-<div class="card">
-<h3>ℹ️ Πληροφορίες</h3>
-<div class="small">
-Η εφαρμογή υπολογίζει συχνότητες και καθυστερήσεις
-από τις διαθέσιμες προηγούμενες κληρώσεις.
-Κάθε κλήρωση είναι ανεξάρτητη. Τα στατιστικά
-δεν εγγυώνται μελλοντικές επιτυχίες.
-</div>
-</div>
-
+<p class="small">Οι κληρώσεις ΚΙΝΟ είναι τυχαίες. Τα στατιστικά περιγράφουν το παρελθόν και δεν εγγυώνται μελλοντικά αποτελέσματα.</p>
 </div>
 
 <script>
-const KINO_URL="https://kinolyno.gr/";
-const OPAP_URL="https://api.opap.gr/draws/v3.0/1100/last/200";
-
 let draws=[];
-let stats=[];
-
-function setStatus(s){
- document.getElementById("status").textContent=s;
-}
-
-function extractDraws(data){
- let arr=Array.isArray(data)?data:
- (data.draws||data.content||data.results||[]);
- return arr.map(d=>{
-   let n=d.winningNumbers?.list||
-         d.winningNumbers||
-         d.numbers||
-         d.results;
-   if(n && !Array.isArray(n)) n=n.list;
-   if(!Array.isArray(n)) return null;
-   n=n.map(Number).filter(x=>x>=1&&x<=80);
-   return n.length>=15?n:null;
- }).filter(Boolean);
-}
 
 async function loadData(){
- setStatus("Σύνδεση με Kinolyno...");
+ const status=document.getElementById("status");
+ status.textContent="Γίνεται λήψη δεδομένων...";
+ status.className="status";
 
- // Πρώτη προσπάθεια: Kinolyno μέσω δημόσιου CORS proxy.
  try{
-  const url="https://api.allorigins.win/raw?url="+
-            encodeURIComponent(KINO_URL);
-  const response=await fetch(url);
-  if(!response.ok) throw Error("Kinolyno unavailable");
-  const html=await response.text();
-  const doc=new DOMParser().parseFromString(html,"text/html");
-  const text=doc.body.innerText||"";
+  const response=await fetch("./data/draws.json?t="+Date.now(),{cache:"no-store"});
+  if(!response.ok) throw new Error("HTTP "+response.status);
 
-  // Η σελίδα Kinolyno δεν εγγυάται ότι εκθέτει
-  // το ιστορικό 200 κληρώσεων στο HTML.
-  // Δεν χρησιμοποιούμε Top 10 ως ψεύτικο ιστορικό.
-  if(text.length>10000){
-    setStatus("Kinolyno: δεν βρέθηκε πλήρες ιστορικό. Δοκιμή επίσημων δεδομένων...");
-  }
- }catch(e){
-  setStatus("Το Kinolyno δεν είναι προσβάσιμο. Δοκιμή εναλλακτικής πηγής...");
- }
-
- // Εναλλακτική πηγή: API κληρώσεων OPAP.
- try{
-  const response=await fetch(OPAP_URL,{cache:"no-store"});
-  if(!response.ok) throw Error("API error");
   const data=await response.json();
-  const result=extractDraws(data);
+  const raw=Array.isArray(data)?data:data.draws;
 
-  if(!result.length) throw Error("No draws found");
+  if(!Array.isArray(raw)||!raw.length) throw new Error("Δεν βρέθηκαν κληρώσεις.");
 
-  draws=result.slice(0,200);
-  setStatus("✓ Φορτώθηκαν "+draws.length+
-            " κληρώσεις από το API αποτελεσμάτων.");
-  analyze();
+  draws=raw.map(d=>{
+   const nums=d.numbers||d.drawn_numbers||[];
+   return {
+    id:d.draw_id||d.id||"",
+    date:d.date||"",
+    time:d.time||"",
+    numbers:nums.map(Number).filter(n=>Number.isInteger(n)&&n>=1&&n<=80)
+   };
+  }).filter(d=>d.numbers.length===20);
+
+  if(!draws.length) throw new Error("Δεν βρέθηκαν έγκυρες κληρώσεις.");
+
+  status.textContent="✓ Φορτώθηκαν "+draws.length+" κληρώσεις από το Kinolyno.";
+  status.className="status";
+  showDraws();
+  predict();
  }catch(e){
-  setStatus("⚠ Αποτυχία λήψης δεδομένων. Έλεγξε τη σύνδεση ή την πρόσβαση CORS.");
+  status.textContent="Σφάλμα φόρτωσης: "+e.message;
+  status.className="error";
  }
+}
+
+function selectedDraws(){
+ const n=Number(document.getElementById("window").value);
+ return draws.slice(0,n);
 }
 
 function calculate(){
- let count=Number(document.getElementById("drawCount").value);
- let selected=draws.slice(0,count);
- if(!selected.length) return null;
+ const selected=selectedDraws();
+ const stats=[];
 
- let freq=Array(81).fill(0);
- let delay=Array(81).fill(0);
- let seen=Array(81).fill(false);
-
- selected.forEach((draw,index)=>{
-  draw.forEach(n=>{
-   freq[n]++;
-   if(!seen[n]){
-    delay[n]=index;
-    seen[n]=true;
-   }
-  });
- });
-
- let result=[];
  for(let n=1;n<=80;n++){
-  result.push({
-   number:n,
-   freq:freq[n],
-   delay:seen[n]?delay[n]:selected.length
-  });
+  let frequency=0;
+  let delay=selected.length;
+
+  for(let i=0;i<selected.length;i++){
+   if(selected[i].numbers.includes(n)){
+    frequency++;
+    if(delay===selected.length) delay=i;
+   }
+  }
+  stats.push({number:n,frequency,delay});
  }
- return {result,selected};
+ return stats;
 }
 
-function balls(items,type){
- return items.map(x=>
- `<div class="ball ${type}">${x.number}</div>`
+function predict(){
+ if(!draws.length)return;
+
+ const count=Number(document.getElementById("count").value);
+ const method=document.getElementById("method").value;
+ const stats=calculate();
+
+ stats.sort((a,b)=>{
+  if(method==="hot") return b.frequency-a.frequency||a.delay-b.delay;
+  return b.delay-a.delay||a.frequency-b.frequency;
+ });
+
+ const chosen=stats.slice(0,count);
+ document.getElementById("prediction").innerHTML=chosen.map(x=>
+  '<div class="ball">'+x.number+'</div>'
+ ).join("");
+
+ showStats();
+}
+
+function showStats(){
+ const stats=calculate();
+ const sorted=[...stats].sort((a,b)=>b.frequency-a.frequency);
+ document.getElementById("stats").innerHTML=
+ '<p class="small">Ανάλυση '+selectedDraws().length+' κληρώσεων</p>'+
+ '<div class="tablewrap"><table><thead><tr><th>Αριθμός</th><th>Εμφανίσεις</th><th>Καθυστέρηση</th></tr></thead><tbody>'+
+ sorted.map(x=>'<tr><td>'+x.number+'</td><td>'+x.frequency+'</td><td>'+x.delay+'</td></tr>').join("")+
+ '</tbody></table></div>';
+}
+
+function showDraws(){
+ document.getElementById("drawInfo").textContent=
+ "Σύνολο διαθέσιμων κληρώσεων: "+draws.length;
+
+ document.getElementById("drawTable").innerHTML=draws.slice(0,20).map(d=>
+ '<tr><td>'+d.id+'</td><td>'+d.date+'</td><td>'+d.time+'</td><td>'+d.numbers.join(", ")+'</td></tr>'
  ).join("");
 }
 
-function analyze(){
- if(!draws.length){
-  setStatus("Δεν υπάρχουν διαθέσιμες κληρώσεις.");
-  return;
- }
-
- const data=calculate();
- if(!data)return;
-
- const {result,selected}=data;
- const mode=document.getElementById("mode").value;
- const pick=Number(document.getElementById("pick").value);
-
- const hot=[...result].sort((a,b)=>
-  b.freq-a.freq||a.number-b.number
- );
- const cold=[...result].sort((a,b)=>
-  b.delay-a.delay||a.freq-b.freq||a.number-b.number
- );
-
- const chosen=(mode==="hot"?hot:cold).slice(0,pick);
-
- document.getElementById("prediction").innerHTML=
-  balls(chosen,mode);
-
- document.getElementById("explanation").textContent=
-  mode==="hot"
-  ?"Επιλογή βάσει μεγαλύτερης συχνότητας."
-  :"Επιλογή βάσει μεγαλύτερης καθυστέρησης.";
-
- document.getElementById("totalDraws").textContent=selected.length;
- document.getElementById("totalNumbers").textContent=selected.length*20;
- document.getElementById("maxFreq").textContent=hot[0].freq;
- document.getElementById("maxDelay").textContent=cold[0].delay;
-
- document.getElementById("topHot").innerHTML=
-  balls(hot.slice(0,10),"hot");
-
- document.getElementById("topCold").innerHTML=
-  balls(cold.slice(0,10),"cold");
-
- document.getElementById("statsTable").innerHTML=
- result.map(x=>`
- <tr>
- <td>${x.number}</td>
- <td>${x.freq}</td>
- <td>${(x.freq/selected.length*100).toFixed(1)}%</td>
- <td>${x.delay}</td>
- </tr>`).join("");
-}
-
-document.getElementById("drawCount").addEventListener("change",analyze);
-document.getElementById("pick").addEventListener("change",analyze);
-document.getElementById("mode").addEventListener("change",analyze);
+document.getElementById("window").addEventListener("change",predict);
+document.getElementById("count").addEventListener("change",predict);
+document.getElementById("method").addEventListener("change",predict);
 
 loadData();
-
-// Ανανέωση κάθε 5 λεπτά.
-setInterval(loadData,300000);
 </script>
 </body>
 </html>
