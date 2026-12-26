@@ -12,14 +12,28 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install Playwright
+        run: |
+          pip install playwright
+          playwright install chromium
       - name: Scrape kino20.gr
         run: |
           python3 -c '
-          import urllib.request, re, json
+          import re, json
+          from playwright.sync_api import sync_playwright
+
           url = "".join([chr(c) for c in [104,116,116,112,115,58,47,47,107,105,110,111,50,48,46,103,114,47,49,48,48,45,107,108,105,114,111,115,101,105,115]])
-          req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-          html = urllib.request.urlopen(req, timeout=15).read().decode("utf-8", errors="ignore")
-          text = re.sub(r"<[^>]+>", " ", html)
+          with sync_playwright() as p:
+              browser = p.chromium.launch()
+              page = browser.new_page()
+              page.goto(url, wait_until="networkidle", timeout=30000)
+              page.wait_for_timeout(3000)
+              text = page.inner_text("body")
+              browser.close()
+
           pattern = re.compile(r"\b(1\d{6})\s*(?:KINO\s*)?(\d{2}:\d{2})([\s\S]*?)(?=\b1\d{6}\s*(?:KINO\s*)?\d{2}:\d{2}|$)")
           draws, seen = [], set()
           for m in pattern.finditer(text):
@@ -35,6 +49,7 @@ jobs:
               if len(nums) == 20:
                   seen.add(did)
                   draws.append({"drawId": did, "time": t, "list": nums})
+
           draws.sort(key=lambda x: x["drawId"], reverse=True)
           with open("data.json", "w", encoding="utf-8") as f:
               json.dump(draws[:100], f, ensure_ascii=False)
