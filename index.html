@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#0b1120">
 <meta name="mobile-web-app-capable" content="yes">
-<title>KINO20 Αναλυτής 100</title>
+<title>KINO Αναλυτής 288</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,sans-serif}
 body{background:#0b1120;color:#f8fafc;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:16px}
@@ -41,9 +41,9 @@ button:disabled{opacity:.45;cursor:not-allowed}
 </head>
 <body>
 <div class="container">
-  <h1>KINO20 Αναλυτής 100</h1>
-  <div class="subtitle">Αυτόματη Ενημέρωση ανά 5 λεπτά</div>
-  <div class="status-bar" id="statusBar">Φόρτωση δεδομένων...</div>
+  <h1>KINO Αναλυτής 288</h1>
+  <div class="subtitle">Αυτόματη Ενημέρωση ανά 5 λεπτά (ΟΠΑΠ)</div>
+  <div class="status-bar" id="statusBar">Φόρτωση 288 κληρώσεων...</div>
   <div class="card">
     <div class="row">
       <label for="pickCount">Αριθμοί πρόβλεψης:</label>
@@ -58,7 +58,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
       <label for="strategy">Μέθοδος:</label>
       <select id="strategy">
         <option value="balanced">Ισορροπημένη (Συχνότητα + Καθυστέρηση)</option>
-        <option value="hot">Θερμοί (Πιο συχνοί στις 100)</option>
+        <option value="hot">Θερμοί (Πιο συχνοί στις 288)</option>
         <option value="cold">Καθυστερημένοι (Αργοπορημένοι)</option>
       </select>
     </div>
@@ -76,10 +76,10 @@ button:disabled{opacity:.45;cursor:not-allowed}
     <div class="last-draw-list" id="lastList"><span style="color:#64748b;font-size:.8rem">Αναμονή...</span></div>
   </div>
   <div class="card">
-    <div class="section-header"><span>Πίνακας Συχνοτήτων (1 - 80)</span><span>Εμφανίσεις / 100</span></div>
+    <div class="section-header"><span>Πίνακας Συχνοτήτων (1 - 80)</span><span>Εμφανίσεις / 288</span></div>
     <div class="grid" id="grid"></div>
   </div>
-  <div class="disclaimer">* Στατιστική επεξεργασία των τελευταίων 100 κληρώσεων. Το ΚΙΝΟ είναι παιχνίδι τύχης.</div>
+  <div class="disclaimer">* Στατιστική επεξεργασία των τελευταίων 288 κληρώσεων. Το ΚΙΝΟ είναι παιχνίδι τύχης.</div>
 </div>
 <script>
 let draws = [], stats = {};
@@ -93,16 +93,16 @@ function setStatus(msg, err) {
 async function loadData() {
   const refBtn = document.getElementById('refreshBtn');
   refBtn.disabled = true;
-  setStatus('Φόρτωση 100 κληρώσεων...', false);
+  setStatus('Φόρτωση 288 κληρώσεων...', false);
   try {
-    const res = await fetch('./data.json?t=' + Date.now());
+    const res = await fetch('data.json?t=' + Date.now());
     if (!res.ok) throw new Error();
     const list = await res.json();
     if (!Array.isArray(list) || !list.length) throw new Error();
     draws = list;
     renderAll();
   } catch (e) {
-    setStatus('Αναμονή πρώτης ενημέρωσης από το GitHub Action.', true);
+    setStatus('Το data.json είναι ακόμα άδειο. Τρέξτε το Action.', true);
   } finally { refBtn.disabled = false; }
 }
 function renderAll() {
@@ -111,7 +111,7 @@ function renderAll() {
     if (stats[n]) { stats[n].count++; if (stats[n].delay === draws.length) stats[n].delay = idx; }
   }));
   for (let i = 1; i <= 80; i++) document.getElementById('f-' + i).textContent = stats[i].count;
-  const first = draws.at(0), last = draws.at(-1);
+  const first = draws[0], last = draws[draws.length - 1];
   document.getElementById('rangeInfo').textContent = '#' + last.drawId + ' - #' + first.drawId;
   document.getElementById('lastId').textContent = '#' + first.drawId;
   document.getElementById('lastTime').textContent = first.time || '-';
