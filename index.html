@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#0b1120">
 <meta name="mobile-web-app-capable" content="yes">
-<title>KINO20 Αναλυτής 100 Κληρώσεων</title>
+<title>KINO20 Αναλυτής 100</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,sans-serif}
 body{background:#0b1120;color:#f8fafc;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:16px}
@@ -20,19 +20,18 @@ h1{font-size:1.35rem;color:#38bdf8;text-align:center;margin-bottom:4px}
 label{font-size:.88rem;color:#e2e8f0;font-weight:600}
 select{background:#0f172a;color:#38bdf8;border:1px solid #475569;padding:8px 10px;border-radius:8px;font-size:.9rem;font-weight:700;outline:none;max-width:58%}
 .btn-group{display:flex;gap:8px;margin-top:12px}
-button{flex:1;padding:13px;border:none;border-radius:10px;font-size:.95rem;font-weight:700;cursor:pointer;transition:transform .1s,opacity .2s}
+button{flex:1;padding:13px;border:none;border-radius:10px;font-size:.95rem;font-weight:700;cursor:pointer}
 button:active{transform:scale(.97)}
 button:disabled{opacity:.45;cursor:not-allowed}
 .btn-primary{background:linear-gradient(135deg,#0284c7,#38bdf8);color:#fff}
 .btn-refresh{background:#334155;color:#e2e8f0;flex:.45;font-size:.85rem}
 .section-header{font-size:.82rem;color:#94a3b8;margin-bottom:10px;display:flex;justify-content:space-between}
 .prediction-box{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;min-height:48px;padding:4px 0}
-.ball{width:42px;height:42px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fbbf24,#d97706);color:#0f172a;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.05rem;box-shadow:0 4px 10px rgba(245,158,11,.4);animation:pop .25s ease-out}
-@keyframes pop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
+.ball{width:42px;height:42px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fbbf24,#d97706);color:#0f172a;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.05rem}
 .last-draw-list{display:flex;flex-wrap:wrap;gap:5px;justify-content:center}
 .mini-ball{background:#0f172a;border:1px solid #38bdf8;color:#38bdf8;font-size:.78rem;font-weight:700;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center}
 .grid{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
-.cell{background:#0f172a;border:1px solid #334155;border-radius:6px;padding:5px 2px;text-align:center;transition:all .2s}
+.cell{background:#0f172a;border:1px solid #334155;border-radius:6px;padding:5px 2px;text-align:center}
 .cell-num{font-size:.85rem;font-weight:700;color:#cbd5e1;display:block}
 .cell-freq{font-size:.65rem;color:#64748b;display:block}
 .cell.highlighted{background:linear-gradient(135deg,#f59e0b,#ea580c);border-color:#fde047;transform:scale(1.06)}
@@ -43,9 +42,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <body>
 <div class="container">
   <h1>KINO20 Αναλυτής 100</h1>
-  <div class="subtitle">Αυτόματη Σύνδεση με kino20.gr</div>
-  <div class="status-bar" id="statusBar">Σύνδεση με kino20.gr...</div>
-
+  <div class="subtitle">Αυτόματη Ενημέρωση ανά 5 λεπτά</div>
+  <div class="status-bar" id="statusBar">Φόρτωση δεδομένων...</div>
   <div class="card">
     <div class="row">
       <label for="pickCount">Αριθμοί πρόβλεψης:</label>
@@ -66,129 +64,51 @@ button:disabled{opacity:.45;cursor:not-allowed}
     </div>
     <div class="btn-group">
       <button type="button" class="btn-primary" id="predictBtn" onclick="predict()" disabled>Πρόβλεψη</button>
-      <button type="button" class="btn-refresh" id="refreshBtn" onclick="fetchKino20()">Ανανέωση</button>
+      <button type="button" class="btn-refresh" id="refreshBtn" onclick="loadData()">Ανανέωση</button>
     </div>
   </div>
-
   <div class="card">
     <div class="section-header"><span>Προτεινόμενοι Αριθμοί:</span><span id="rangeInfo">-</span></div>
     <div class="prediction-box" id="predBox"><span style="color:#64748b;font-size:.85rem;align-self:center">Πάτησε «Πρόβλεψη»</span></div>
   </div>
-
   <div class="card">
     <div class="section-header"><span>Τελευταία Κλήρωση (<span id="lastId">-</span>):</span><span id="lastTime">-</span></div>
-    <div class="last-draw-list" id="lastList"><span style="color:#64748b;font-size:.8rem">Αναμονή δεδομένων...</span></div>
+    <div class="last-draw-list" id="lastList"><span style="color:#64748b;font-size:.8rem">Αναμονή...</span></div>
   </div>
-
   <div class="card">
     <div class="section-header"><span>Πίνακας Συχνοτήτων (1 - 80)</span><span>Εμφανίσεις / 100</span></div>
     <div class="grid" id="grid"></div>
   </div>
-  <div class="disclaimer">* Στατιστική επεξεργασία των τελευταίων 100 κληρώσεων από το kino20.gr. Το ΚΙΝΟ είναι παιχνίδι τύχης.</div>
+  <div class="disclaimer">* Στατιστική επεξεργασία των τελευταίων 100 κληρώσεων. Το ΚΙΝΟ είναι παιχνίδι τύχης.</div>
 </div>
-
 <script>
 let draws = [], stats = {};
 const grid = document.getElementById('grid');
-for (let i = 1; i <= 80; i++) {
-  grid.innerHTML += `<div class="cell" id="c-${i}"><span class="cell-num">${i}</span><span class="cell-freq" id="f-${i}">-</span></div>`;
-}
-
+for (let i = 1; i <= 80; i++) grid.innerHTML += `<div class="cell" id="c-${i}"><span class="cell-num">${i}</span><span class="cell-freq" id="f-${i}">-</span></div>`;
 function setStatus(msg, err) {
   const sb = document.getElementById('statusBar');
   sb.className = err ? 'status-bar status-error' : 'status-bar';
   sb.textContent = msg;
 }
-
-function getTargetUrl() {
-  return String.fromCharCode(104,116,116,112,115,58,47,47,107,105,110,111,50,48,46,103,114,47,49,48,48,45,107,108,105,114,111,115,101,105,115);
-}
-
-async function fetchHtmlDirectOrProxy(url) {
-  const proxies = [
-    (u) => 'https://allorigins.win' + encodeURIComponent(u),
-    (u) => 'https://corsproxy.io?' + encodeURIComponent(u),
-    (u) => 'https://codetabs.com' + encodeURIComponent(u)
-  ];
-
-  for (let i = 0; i < proxies.length; i++) {
-    try {
-      const controller = new AbortController();
-      const tid = setTimeout(() => controller.abort(), 9000);
-      const res = await fetch(proxies[i](url), { signal: controller.signal });
-      clearTimeout(tid);
-      if (!res.ok) continue;
-      if (i === 0) {
-        const data = await res.json();
-        if (data && data.contents && data.contents.length > 500) return data.contents;
-      } else {
-        const txt = await res.text();
-        if (txt && txt.length > 500) return txt;
-      }
-    } catch (e) {}
-  }
-  throw new Error('Αποτυχία σύνδεσης');
-}
-
-function extractDrawsFromHtml(html) {
-  const doc = new DOMParser().parseFromString(html, 'text/html');
-  const cleanText = doc.body ? doc.body.innerText : html.replace(/<[^>]+>/g, ' ');
-  const regex = /\b(1\d{6})\s*(?:KINO\s*)?(\d{2}:\d{2})([\s\S]*?)(?=\b1\d{6}\s*(?:KINO\s*)?\d{2}:\d{2}|$)/g;
-  let match, parsed = [], seen = new Set();
-
-  while ((match = regex.exec(cleanText)) !== null) {
-    const id = parseInt(match[1], 10);
-    if (seen.has(id)) continue;
-    const time = match[2];
-    const tokens = match[3].match(/\b\d{1,2}\b/g) || [];
-    const nums = [];
-    for (let tok of tokens) {
-      const n = parseInt(tok, 10);
-      if (n >= 1 && n <= 80 && !nums.includes(n)) {
-        nums.push(n);
-        if (nums.length === 20) break;
-      }
-    }
-    if (nums.length === 20) {
-      seen.add(id);
-      parsed.push({ drawId: id, time, list: nums });
-    }
-  }
-  return parsed.sort((a, b) => b.drawId - a.drawId).slice(0, 100);
-}
-
-async function fetchKino20() {
+async function loadData() {
   const refBtn = document.getElementById('refreshBtn');
-  const predBtn = document.getElementById('predictBtn');
   refBtn.disabled = true;
-  setStatus('Λήψη 100 κληρώσεων από kino20.gr...', false);
-
+  setStatus('Φόρτωση 100 κληρώσεων...', false);
   try {
-    const html = await fetchHtmlDirectOrProxy(getTargetUrl());
-    const extracted = extractDrawsFromHtml(html);
-    if (!extracted.length) throw new Error('Δεν βρέθηκαν κληρώσεις');
-    draws = extracted;
-    localStorage.setItem('kino20_auto_100', JSON.stringify(draws));
+    const res = await fetch('./data.json?t=' + Date.now());
+    if (!res.ok) throw new Error();
+    const list = await res.json();
+    if (!Array.isArray(list) || !list.length) throw new Error();
+    draws = list;
     renderAll();
-  } catch (err) {
-    if (draws.length) {
-      setStatus('Σφάλμα ανανέωσης. Εμφάνιση αποθηκευμένων (' + draws.length + ').', true);
-    } else {
-      setStatus('Αδυναμία σύνδεσης. Ελέγξτε το ίντερνετ και πατήστε Ανανέωση.', true);
-    }
-  } finally {
-    refBtn.disabled = false;
-    if (draws.length) predBtn.disabled = false;
-  }
+  } catch (e) {
+    setStatus('Αναμονή πρώτης ενημέρωσης από το GitHub Action.', true);
+  } finally { refBtn.disabled = false; }
 }
-
 function renderAll() {
   for (let i = 1; i <= 80; i++) stats[i] = { num: i, count: 0, delay: draws.length };
   draws.forEach((d, idx) => d.list.forEach(n => {
-    if (stats[n]) {
-      stats[n].count++;
-      if (stats[n].delay === draws.length) stats[n].delay = idx;
-    }
+    if (stats[n]) { stats[n].count++; if (stats[n].delay === draws.length) stats[n].delay = idx; }
   }));
   for (let i = 1; i <= 80; i++) document.getElementById('f-' + i).textContent = stats[i].count;
   const first = draws.at(0), last = draws.at(-1);
@@ -200,8 +120,24 @@ function renderAll() {
   document.getElementById('predictBtn').disabled = false;
   setStatus('Έτοιμο! Αναλύθηκαν ' + draws.length + ' κληρώσεις.', false);
 }
-
 function predict() {
   if (!draws.length) return;
   const cnt = parseInt(document.getElementById('pickCount').value, 10);
   const str = document.getElementById('strategy').value;
+  document.querySelectorAll('.cell').forEach(c => c.classList.remove('highlighted'));
+  const exp = (draws.length * 20) / 80;
+  const items = Object.values(stats).map(it => {
+    const j = Math.random() * 0.15;
+    let w = str === 'hot' ? it.count * (1 + j) : str === 'cold' ? (it.delay + 1) * (1 + j) : ((it.count / exp) + ((it.delay + 1) / 4)) * (1 + j);
+    return { num: it.num, w };
+  }).sort((a, b) => b.w - a.w);
+  const sel = items.slice(0, cnt).map(x => x.num).sort((a, b) => a - b);
+  document.getElementById('predBox').innerHTML = sel.map(n => {
+    document.getElementById('c-' + n).classList.add('highlighted');
+    return `<div class="ball">${n}</div>`;
+  }).join('');
+}
+loadData();
+</script>
+</body>
+</html>
