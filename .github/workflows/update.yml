@@ -1,0 +1,115 @@
+name: Fetch Kinolyno 200 Draws
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install Playwright
+        run: |
+          pip install playwright
+          playwright install chromium
+      - name: Scrape kinolyno.gr
+        run: |
+          python3 -c '
+          import re, json
+          from playwright.sync_api import sync_playwright
+
+          base = "".join([chr(c) for c in [104,116,116,112,115,58,47,47,107,105,110,111,108,121,110,111,46,103,114]])
+          draws, seen = [], set()
+
+          with sync_playwright() as p:
+              browser = p.chromium.launch(args=["--no-sandbox"])
+              page = browser.new_page()
+              page.goto(base, wait_until="domcontentloaded", timeout=35000)
+              page.wait_for_timeout(2000)
+
+              # Αυτόματο πάτημα στο "ΝΑΙ" (21+) αν εμφανιστεί
+              try:
+                  yes_btn = page.locator("text=ΝΑΙ").first
+                  if yes_btn.is_visible():
+                      yes_btn.click()
+                      page.wait_for_timeout(1500)
+              except Exception:
+                  pass
+
+              # Πλοήγηση στις "Τελευταίες 200 κληρώσεις" από το μενού
+              try:
+                  link200 = page.locator("a:has-text(\"200\")").first
+                  if link200.is_visible():
+                      link200.click()
+                      page.wait_for_timeout(4000)
+              except Exception:
+                  pass
+
+              # Ανάλυση γραμμών πίνακα (tr) ή κειμένου για 7ψήφιο ID κλήρωσης + 20 αριθμούς
+              rows = page.locator("tr").all()
+              for r in rows:
+                  txt = r.inner_text()
+                  m = re.search(r"\b(1\d{6})\b", txt)
+                  if m:
+                      did = int(m.group(1))
+                      if did in seen:
+                          continue
+                      tm = re.search(r"\b(\d{2}:\d{2})\b", txt)
+                      t = tm.group(1) if tm else "--:--"
+                      clean = re.sub(r"\b1\d{6}\b", " ", txt)
+                      clean = re.sub(r"\b\d{2}:\d{2}\b", " ", clean)
+                      nums = []
+                      for tok in re.findall(r"\b\d{1,2}\b", clean):
+                          n = int(tok)
+                          if 1 <= n <= 80 and n not in nums:
+                              nums.append(n)
+                              if len(nums) == 20:
+                                  break
+                      if len(nums) == 20:
+                          seen.add(did)
+                          draws.append({"drawId": did, "time": t, "list": nums})
+
+              # Εναλλακτική ανάλυση αν δεν είναι σε <tr>
+              if not draws:
+                  body_txt = page.inner_text("body")
+                  parts = re.split(r"\b(1\d{6})\b", body_txt)
+                  for i in range(1, len(parts) - 1, 2):
+                      did = int(parts[i])
+                      if did in seen:
+                          continue
+                      chunk = parts[i+1][:350]
+                      tm = re.search(r"\b(\d{2}:\d{2})\b", chunk)
+                      t = tm.group(1) if tm else "--:--"
+                      chunk_no_t = re.sub(r"\b\d{2}:\d{2}\b", " ", chunk, count=1)
+                      nums = []
+                      for tok in re.findall(r"\b\d{1,2}\b", chunk_no_t):
+                          n = int(tok)
+                          if 1 <= n <= 80 and n not in nums:
+                              nums.append(n)
+                              if len(nums) == 20:
+                                  break
+                      if len(nums) == 20:
+                          seen.add(did)
+                          draws.append({"drawId": did, "time": t, "list": nums})
+
+              browser.close()
+
+          draws.sort(key=lambda x: x["drawId"], reverse=True)
+          with open("data.json", "w", encoding="utf-8") as f:
+              json.dump(draws[:200], f, ensure_ascii=False)
+          print("SAVED KINOLYNO DRAWS:", len(draws[:200]))
+          '
+      - name: Commit data.json
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add data.json
+          git diff --quiet && git diff --staged --quiet || git commit -m "Update kinolyno 200 draws"
+          git push
