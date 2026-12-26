@@ -51,8 +51,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <body>
 <div class="container">
   <h1>Kinolyno Αναλυτής 200</h1>
-  <div class="subtitle">Ζωντανή Ενημέρωση από kinolyno.gr</div>
-  <div class="status-bar" id="statusBar">Σύνδεση με kinolyno.gr...</div>
+  <div class="subtitle">Αυτόματη Ενημέρωση ανά 5 λεπτά (Workflow)</div>
+  <div class="status-bar" id="statusBar">Φόρτωση κληρώσεων...</div>
 
   <div class="tabs">
     <button type="button" class="tab-btn active" id="tabPredict" onclick="switchTab('predict')">Πρόβλεψη & Πίνακας</button>
@@ -80,7 +80,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
       </div>
       <div class="btn-group">
         <button type="button" class="btn-primary" id="predictBtn" onclick="predict()" disabled>Πρόβλεψη</button>
-        <button type="button" class="btn-refresh" id="refreshBtn" onclick="fetchKinolyno()">Ανανέωση</button>
+        <button type="button" class="btn-refresh" id="refreshBtn" onclick="loadData()">Ανανέωση</button>
       </div>
     </div>
     <div class="card">
@@ -101,13 +101,13 @@ button:disabled{opacity:.45;cursor:not-allowed}
     <div class="card">
       <div class="section-header">
         <span>Αναλυτική Λίστα Κληρώσεων</span>
-        <button type="button" class="btn-refresh" style="padding:5px 10px;font-size:.78rem" onclick="fetchKinolyno()">Ανανέωση</button>
+        <button type="button" class="btn-refresh" style="padding:5px 10px;font-size:.78rem" onclick="loadData()">Ανανέωση</button>
       </div>
       <div id="allDrawsContainer"><span style="color:#64748b;font-size:.85rem">Δεν υπάρχουν ακόμα κληρώσεις.</span></div>
     </div>
   </div>
 
-  <div class="disclaimer">* Στατιστική επεξεργασία των τελευταίων 200 κληρώσεων από το kinolyno.gr. Το ΚΙΝΟ είναι παιχνίδι τύχης.</div>
+  <div class="disclaimer">* Στατιστική επεξεργασία των τελευταίων 200 κληρώσεων. Το ΚΙΝΟ είναι παιχνίδι τύχης.</div>
 </div>
 
 <script>
@@ -128,42 +128,45 @@ function setStatus(msg, err) {
   sb.textContent = msg;
 }
 
-function dec(arr) { return arr.map(c => String.fromCharCode(c)).join(''); }
-
-async function fetchHtml(targetUrl) {
-  const bustUrl = targetUrl + (targetUrl.includes('?') ? '&' : '?') + '_cb=' + Date.now();
-  const p1 = dec([104,116,116,112,115,58,47,47,97,112,105,46,97,108,108,111,114,105,103,105,110,115,46,119,105,110,47,103,101,116,63,117,114,108,61]) + encodeURIComponent(bustUrl);
-  const p2 = dec([104,116,116,112,115,58,47,47,99,111,114,115,112,114,111,120,121,46,105,111,47,63]) + encodeURIComponent(bustUrl);
-  const p3 = dec([104,116,116,112,115,58,47,47,97,112,105,46,99,111,100,101,116,97,98,115,46,99,111,109,47,118,49,47,112,114,111,120,121,63,113,117,101,115,116,61]) + encodeURIComponent(bustUrl);
-  const list = [p1, p2, p3];
-  for (let i = 0; i < list.length; i++) {
-    try {
-      const ctrl = new AbortController();
-      const tid = setTimeout(() => ctrl.abort(), 10000);
-      const res = await fetch(list[i], { signal: ctrl.signal, cache: 'no-store' });
-      clearTimeout(tid);
-      if (!res.ok) continue;
-      if (i === 0) {
-        const j = await res.json();
-        if (j && j.contents && j.contents.length > 500) return j.contents;
-      } else {
-        const t = await res.text();
-        if (t && t.length > 500) return t;
-      }
-    } catch (e) {}
+async function loadData() {
+  const refBtn = document.getElementById('refreshBtn');
+  refBtn.disabled = true;
+  setStatus('Φόρτωση κληρώσεων από data.json...', false);
+  try {
+    const res = await fetch('data.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) throw new Error();
+    const list = await res.json();
+    if (!Array.isArray(list) || !list.length) throw new Error();
+    draws = list;
+    renderAll();
+  } catch (e) {
+    setStatus('Το data.json είναι ακόμα άδειο. Τρέξτε το Action.', true);
+  } finally {
+    refBtn.disabled = false;
   }
-  throw new Error('Proxies failed');
 }
 
-function parseHtml(html) {
-  const doc = new DOMParser().parseFromString(html, 'text/html');
-  const parsed = [], seen = new Set();
-  doc.querySelectorAll('tr').forEach(tr => {
-    const txt = tr.innerText || tr.textContent || '';
-    const m = txt.match(/\b(1\d{6})\b/);
-    if (m) {
-      const did = parseInt(m[1], 10);
-      if (seen.has(did)) return;
-      const tm = txt.match(/\b(\d{2}:\d{2})\b/);
-      const time = tm ? tm[1] : '--:--';
-      const clean = txt.replace(/\b1\d{6}\b/g, ' ').replace(/\b\d{2}:\d{2}\b/g, ' ');
+function renderAll() {
+  for (let i = 1; i <= 80; i++) stats[i] = { num: i, count: 0, delay: draws.length };
+  draws.forEach((d, idx) => d.list.forEach(n => {
+    if (stats[n]) { stats[n].count++; if (stats[n].delay === draws.length) stats[n].delay = idx; }
+  }));
+  for (let i = 1; i <= 80; i++) document.getElementById('f-' + i).textContent = stats[i].count;
+  const first = draws[0], last = draws[draws.length - 1];
+  document.getElementById('rangeInfo').textContent = '#' + last.drawId + ' - #' + first.drawId;
+  document.getElementById('lastId').textContent = '#' + first.drawId;
+  document.getElementById('lastTime').textContent = first.time || '-';
+  document.getElementById('totalDrawsLabel').textContent = draws.length;
+  document.getElementById('tabCount').textContent = draws.length;
+  const nums = [...first.list].sort((a, b) => a - b);
+  document.getElementById('lastList').innerHTML = nums.map(n => `<div class="mini-ball">${n}</div>`).join('');
+  renderHistoryList();
+  document.getElementById('predictBtn').disabled = false;
+  setStatus('Έτοιμο! Αναλύθηκαν ' + draws.length + ' κληρώσεις.', false);
+}
+
+function renderHistoryList() {
+  const box = document.getElementById('allDrawsContainer');
+  box.innerHTML = draws.map(d => {
+    const sorted = [...d.list].sort((a, b) => a - b);
+    const pills = sorted.map(n => `<div class="num-pill">${n}</div>`).join('');
