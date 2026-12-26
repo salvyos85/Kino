@@ -1,4 +1,4 @@
-name: Fetch Kino20 100 Draws
+name: Fetch OPAP 288 Draws
 on:
   schedule:
     - cron: '*/5 * * * *'
@@ -19,46 +19,46 @@ jobs:
         run: |
           pip install playwright
           playwright install chromium
-      - name: Scrape kino20.gr
+      - name: Fetch OPAP 288
         run: |
           python3 -c '
-          import re, json
+          import json
+          from datetime import datetime, timedelta, timezone
           from playwright.sync_api import sync_playwright
 
-          url = "".join([chr(c) for c in [104,116,116,112,115,58,47,47,107,105,110,111,50,48,46,103,114,47,49,48,48,45,107,108,105,114,111,115,101,105,115]])
+          now = datetime.now(timezone.utc)
+          today = now.strftime("%Y-%m-%d")
+          yesterday = (now - timedelta(days=1)).strftime("%Y-%m-%d")
+          host = "".join([chr(c) for c in [104,116,116,112,115,58,47,47,97,112,105,46,111,112,97,112,46,103,114]])
+          url = f"{host}/draws/v3.0/1100/draw-date/{yesterday}/{today}?limit=320"
+
           with sync_playwright() as p:
               browser = p.chromium.launch()
               page = browser.new_page()
-              page.goto(url, wait_until="networkidle", timeout=30000)
-              page.wait_for_timeout(3000)
-              text = page.inner_text("body")
+              res = page.goto(url, wait_until="networkidle", timeout=45000)
+              raw = page.inner_text("body")
               browser.close()
 
-          pattern = re.compile(r"\b(1\d{6})\s*(?:KINO\s*)?(\d{2}:\d{2})([\s\S]*?)(?=\b1\d{6}\s*(?:KINO\s*)?\d{2}:\d{2}|$)")
-          draws, seen = [], set()
-          for m in pattern.finditer(text):
-              did = int(m.group(1))
-              if did in seen: continue
-              t = m.group(2)
-              nums = []
-              for tok in re.findall(r"\b\d{1,2}\b", m.group(3)):
-                  n = int(tok)
-                  if 1 <= n <= 80 and n not in nums:
-                      nums.append(n)
-                      if len(nums) == 20: break
+          data = json.loads(raw)
+          content = data.get("content", [])
+          draws = []
+          for d in content:
+              wn = d.get("winningNumbers", {})
+              nums = wn.get("list", [])
               if len(nums) == 20:
-                  seen.add(did)
-                  draws.append({"drawId": did, "time": t, "list": nums})
+                  ts = d.get("drawTime", 0)
+                  t_str = datetime.fromtimestamp(ts / 1000, tz=timezone(timedelta(hours=2))).strftime("%H:%M") if ts else "--:--"
+                  draws.append({"drawId": d["drawId"], "time": t_str, "list": nums})
 
           draws.sort(key=lambda x: x["drawId"], reverse=True)
           with open("data.json", "w", encoding="utf-8") as f:
-              json.dump(draws[:100], f, ensure_ascii=False)
-          print("Saved draws:", len(draws[:100]))
+              json.dump(draws[:288], f, ensure_ascii=False)
+          print("SAVED OPAP DRAWS:", len(draws[:288]))
           '
       - name: Commit data.json
         run: |
           git config user.name "github-actions"
           git config user.email "actions@github.com"
           git add data.json
-          git diff --quiet && git diff --staged --quiet || git commit -m "Update kino20 draws"
+          git diff --quiet && git diff --staged --quiet || git commit -m "Update OPAP 288 draws"
           git push
